@@ -22,6 +22,23 @@ export const randomIntFromInterval = (min: number, max: number): number =>
 export const generateDelay = (ms: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms));
 
+// Runs the action every delayMs. Counted from the start, not from the end of the
+// previous action: its duration is not added to the delay. An action that
+// outlasts the delay skips the times it missed, rather than catching up.
+export const every = async (
+  delayMs: number,
+  action: () => void,
+): Promise<void> => {
+  let due = performance.now();
+  for (;;) {
+    const missed = Math.ceil((performance.now() - due) / delayMs);
+    due += delayMs * Math.max(1, missed);
+    // Never above delayMs, even by a rounding error: see MAX_DELAY_MS.
+    await generateDelay(Math.min(delayMs, Math.ceil(due - performance.now())));
+    action();
+  }
+};
+
 // Shows control characters (line breaks, terminal escape sequences) instead of
 // letting an error message send them to the terminal.
 export const printable = (text: string): string =>

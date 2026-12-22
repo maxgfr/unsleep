@@ -4,7 +4,7 @@ import type Robot from 'robotjs';
 import { program } from 'commander';
 import packageJson from '../package.json';
 import {
-  generateDelay,
+  every,
   printable,
   randomIntFromInterval,
   resolveOptions,
@@ -62,13 +62,6 @@ const loadRobot = async (): Promise<typeof Robot> => {
   }
 };
 
-const every = async (delayMs: number, action: () => void): Promise<void> => {
-  for (;;) {
-    await generateDelay(delayMs);
-    action();
-  }
-};
-
 process.on('SIGINT', () => {
   console.log('\nunsleep stopped.');
   process.exit(0);
@@ -76,25 +69,38 @@ process.on('SIGINT', () => {
 
 (async function () {
   const robot = await loadRobot();
-  const { width, height } = robot.getScreenSize();
+
+  // Checked before each action: the permission can be removed at any time.
+  let allowed = true;
+  const checkPermission = () => {
+    const wasAllowed = allowed;
+    allowed = robot.getAccessibilityPermission() !== false;
+    if (wasAllowed && !allowed) {
+      console.error(
+        'macOS is ignoring the mouse events: allow your terminal in System Settings > Privacy & Security > Accessibility, then start unsleep again.',
+      );
+    }
+  };
 
   console.log(`unsleep is running (${features}). Press Ctrl+C to stop.`);
-  if (robot.getAccessibilityPermission() === false) {
-    console.error(
-      'macOS is ignoring the mouse events: allow your terminal in System Settings > Privacy & Security > Accessibility, then start unsleep again.',
-    );
-  }
+  checkPermission();
 
   // One timer each, so that one delay is not added to the other.
   if (mouse) {
-    every(mouseDelayMs, () =>
+    every(mouseDelayMs, () => {
+      checkPermission();
+      // Read each time: the display can change.
+      const { width, height } = robot.getScreenSize();
       robot.moveMouse(
         randomIntFromInterval(0, width - 1),
         randomIntFromInterval(0, height - 1),
-      ),
-    );
+      );
+    });
   }
   if (autoclick) {
-    every(autoclickDelayMs, () => robot.mouseClick());
+    every(autoclickDelayMs, () => {
+      checkPermission();
+      robot.mouseClick();
+    });
   }
 })();

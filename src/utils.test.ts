@@ -3,6 +3,7 @@ import {
   parseDelay,
   resolveOptions,
   generateDelay,
+  every,
   printable,
 } from './utils';
 
@@ -142,6 +143,27 @@ describe('generateDelay', () => {
     await generateDelay(50);
     const elapsed = Date.now() - start;
     expect(elapsed).toBeGreaterThanOrEqual(40);
+  });
+});
+
+describe('every', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+    jest.useRealTimers();
+  });
+
+  // A rounding error above it would make setTimeout fire after 1 ms.
+  it('should not exceed the longest delay that setTimeout can hold', async () => {
+    jest.useFakeTimers();
+    jest
+      .spyOn(performance, 'now')
+      .mockReturnValueOnce(0.7)
+      .mockReturnValueOnce(0.7)
+      .mockReturnValue(0.3);
+    const timer = jest.spyOn(global, 'setTimeout');
+    every(2147483647, jest.fn());
+    await jest.advanceTimersByTimeAsync(0);
+    expect(timer).toHaveBeenLastCalledWith(expect.any(Function), 2147483647);
   });
 });
 

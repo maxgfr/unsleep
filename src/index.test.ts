@@ -8,6 +8,22 @@ const fakeRobot = (allowed: boolean | null = true) => ({
   mouseClick: jest.fn(),
 });
 
+// The times, in ms since now, at which a mocked action starts. Like the real one,
+// it blocks for the given durations: time passes, but no timer runs meanwhile.
+const recordTimes = (action: jest.Mock, durations: number[]) => {
+  const clock = performance.now.bind(performance);
+  const origin = clock();
+  let blocked = 0;
+  const now = () => clock() - origin + blocked;
+  jest.spyOn(performance, 'now').mockImplementation(now);
+  const times: number[] = [];
+  action.mockImplementation(() => {
+    times.push(Math.round(now()));
+    blocked += durations.shift() ?? 0;
+  });
+  return times;
+};
+
 const start = async (args: string[], loadRobot: () => unknown) => {
   jest.resetModules();
   jest.doMock('robotjs', loadRobot, { virtual: true });
@@ -63,6 +79,34 @@ describe('cli', () => {
     await jest.advanceTimersByTimeAsync(40000);
     expect(robot.moveMouse).toHaveBeenCalledTimes(5);
     expect(robot.mouseClick).toHaveBeenCalledTimes(8);
+  });
+
+  it('should not add the duration of a click to the delay', async () => {
+    const robot = fakeRobot();
+    const times = recordTimes(robot.mouseClick, [10, 10, 10, 10, 10]);
+    await start(['-a', '-ad', '20'], () => robot);
+    await jest.advanceTimersByTimeAsync(100);
+    expect(times.slice(0, 5)).toEqual([20, 40, 60, 80, 100]);
+  });
+
+  it('should skip the clicks it missed instead of catching up', async () => {
+    const robot = fakeRobot();
+    const times = recordTimes(robot.mouseClick, [50, 0, 25, 0]);
+    await start(['-a', '-ad', '20'], () => robot);
+    await jest.advanceTimersByTimeAsync(140);
+    // The first click ends at 70, after 40 and 60; the third at 125, after 120.
+    expect(times.slice(0, 4)).toEqual([20, 80, 100, 140]);
+  });
+
+  it('should follow a change of screen size', async () => {
+    const robot = fakeRobot();
+    jest.spyOn(Math, 'random').mockReturnValue(0.999999);
+    await start([], () => robot);
+    await jest.advanceTimersByTimeAsync(5000);
+    expect(robot.moveMouse).toHaveBeenLastCalledWith(99, 49);
+    robot.getScreenSize.mockReturnValue({ width: 80, height: 60 });
+    await jest.advanceTimersByTimeAsync(5000);
+    expect(robot.moveMouse).toHaveBeenLastCalledWith(79, 59);
   });
 
   it('should stay inside the screen', async () => {
@@ -144,6 +188,27 @@ describe('cli', () => {
       expect.stringContaining('Accessibility'),
     );
   });
+
+  it.each([[[]], [['-a']]])(
+    'should warn once each time the permission is lost with %j',
+    async (args) => {
+      const robot = fakeRobot();
+      await start(args, () => robot);
+      await jest.advanceTimersByTimeAsync(5000);
+      expect(errors).not.toHaveBeenCalled();
+      robot.getAccessibilityPermission.mockReturnValue(false);
+      await jest.advanceTimersByTimeAsync(15000);
+      expect(errors).toHaveBeenCalledTimes(1);
+      expect(errors).toHaveBeenCalledWith(
+        expect.stringContaining('Accessibility'),
+      );
+      robot.getAccessibilityPermission.mockReturnValue(true);
+      await jest.advanceTimersByTimeAsync(5000);
+      robot.getAccessibilityPermission.mockReturnValue(false);
+      await jest.advanceTimersByTimeAsync(10000);
+      expect(errors).toHaveBeenCalledTimes(2);
+    },
+  );
 
   it.each([true, null])(
     'should not warn when the permission is %s',
