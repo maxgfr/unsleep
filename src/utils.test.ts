@@ -3,6 +3,7 @@ import {
   parseDelay,
   resolveOptions,
   generateDelay,
+  printable,
 } from './utils';
 
 describe('randomIntFromInterval', () => {
@@ -141,5 +142,17 @@ describe('generateDelay', () => {
     await generateDelay(50);
     const elapsed = Date.now() - start;
     expect(elapsed).toBeGreaterThanOrEqual(40);
+  });
+});
+
+describe('printable', () => {
+  it('should leave ordinary text alone', () => {
+    expect(printable('12 "é" \\n')).toBe('12 "é" \\n');
+  });
+
+  it('should show line breaks and escape sequences', () => {
+    expect(printable('a\nb\r\t\u001b[31m\u009b\u202e')).toBe(
+      'a\\nb\\r\\t\\u001b[31m\\u009b\\u202e',
+    );
   });
 });

@@ -5,6 +5,7 @@ import { program } from 'commander';
 import packageJson from '../package.json';
 import {
   generateDelay,
+  printable,
   randomIntFromInterval,
   resolveOptions,
   ProgramOptions,
@@ -24,7 +25,13 @@ program
     '-md, --mouse-delay <value>',
     'Delay between mouse movements in ms (default: 5000)',
   )
-  .parse(process.argv);
+  // "1 000" is two arguments: ignoring the second would click every millisecond.
+  .allowExcessArguments(false)
+  // No valid argument has a control character: showing it changes no meaning.
+  .parse([
+    ...process.argv.slice(0, 2),
+    ...process.argv.slice(2).map(printable),
+  ]);
 
 let resolved;
 try {

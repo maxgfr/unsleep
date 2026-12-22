@@ -1,3 +1,5 @@
+import packageJson from '../package.json';
+
 // Stand-in for robotjs: the tests must never move the real mouse.
 const fakeRobot = (allowed: boolean | null = true) => ({
   getScreenSize: jest.fn(() => ({ width: 100, height: 50 })),
@@ -16,13 +18,16 @@ const start = async (args: string[], loadRobot: () => unknown) => {
 
 describe('cli', () => {
   const argv = process.argv;
+  let stdout: jest.SpyInstance;
+  let stderr: jest.SpyInstance;
   let errors: jest.SpyInstance;
   let exit: jest.SpyInstance;
 
   beforeEach(() => {
     jest.useFakeTimers();
     jest.spyOn(console, 'log').mockImplementation();
-    jest.spyOn(process.stdout, 'write').mockReturnValue(true);
+    stdout = jest.spyOn(process.stdout, 'write').mockReturnValue(true);
+    stderr = jest.spyOn(process.stderr, 'write').mockReturnValue(true);
     errors = jest.spyOn(console, 'error').mockImplementation();
     exit = jest.spyOn(process, 'exit').mockImplementation((code) => {
       throw new Error(`exit ${code}`);
@@ -73,6 +78,52 @@ describe('cli', () => {
       throw new Error('No native build was found');
     };
     await expect(start(['--help'], load)).rejects.toThrow('exit 0');
+    const printed = stdout.mock.calls.map(([text]) => text).join('');
+    expect(printed).toContain('Usage: unsleep [options]');
+    for (const option of [
+      '-V, --version',
+      '-a, --autoclick ',
+      '-ad, --autoclick-delay <value>',
+      '-m, --mouse ',
+      '-md, --mouse-delay <value>',
+      '-h, --help',
+    ]) {
+      expect(printed).toContain(option);
+    }
+  });
+
+  it('should print its version', async () => {
+    await expect(start(['--version'], fakeRobot)).rejects.toThrow('exit 0');
+    expect(stdout).toHaveBeenCalledWith(`${packageJson.version}\n`);
+  });
+
+  // "1 000" is two arguments: a click every millisecond, if the second is dropped.
+  it.each([
+    [['-a', '-ad', '1', '000']],
+    [['-a', '-ad', '1', 's']],
+    [['--autoclick', 'false']],
+    [['1000']],
+  ])('should refuse the stray argument of %j', async (args) => {
+    const load = jest.fn(() => fakeRobot());
+    await expect(start(args, load)).rejects.toThrow('exit 1');
+    expect(stderr).toHaveBeenCalledWith(
+      expect.stringContaining('too many arguments'),
+    );
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [['-a', '-ad', '10\nDONE\n'], '"10\\nDONE\\n"'],
+    [['-md', '\u001b[31m5\u009b0m'], '"\\u001b[31m5\\u009b0m"'],
+    [['--nope\r\u001b[2K'], "'--nope\\r\\u001b[2K'"],
+  ])('should show the control characters of %j', async (args, shown) => {
+    await expect(start(args, fakeRobot)).rejects.toThrow('exit 1');
+    const printed = [...errors.mock.calls, ...stderr.mock.calls]
+      .map(([text]) => text)
+      .join('');
+    expect(printed).toContain(shown);
+    // eslint-disable-next-line no-control-regex
+    expect(printed.trimEnd()).not.toMatch(/[\u0000-\u001f\u007f-\u009f]/);
   });
 
   it('should explain that the native module is not usable', async () => {

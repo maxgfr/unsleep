@@ -22,6 +22,17 @@ export const randomIntFromInterval = (min: number, max: number): number =>
 export const generateDelay = (ms: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms));
 
+// Shows control characters (line breaks, terminal escape sequences) instead of
+// letting an error message send them to the terminal.
+export const printable = (text: string): string =>
+  text.replace(
+    // eslint-disable-next-line no-control-regex
+    /[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069]/g,
+    (char) =>
+      ({ '\n': '\\n', '\r': '\\r', '\t': '\\t' })[char] ??
+      `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`,
+  );
+
 export const parseDelay = (
   value: string | undefined,
   defaultValue: number = DEFAULT_DELAY_MS,
