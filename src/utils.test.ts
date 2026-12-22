@@ -49,9 +49,19 @@ describe('parseDelay', () => {
     expect(() => parseDelay('-100')).toThrow('Invalid delay value: "-100"');
   });
 
-  it('should handle string with leading number then text', () => {
-    expect(() => parseDelay('12abc')).not.toThrow();
-    expect(parseDelay('12abc')).toBe(12);
+  it.each(['12abc', '10s', '1e3', '1.5', '', '0x10'])(
+    'should throw on %j instead of guessing a delay',
+    (value) => {
+      expect(() => parseDelay(value)).toThrow(
+        `Invalid delay value: "${value}"`,
+      );
+    },
+  );
+
+  // setTimeout turns anything longer into 1 ms: a click storm.
+  it('should throw on a delay that setTimeout cannot hold', () => {
+    expect(parseDelay('2147483647')).toBe(2147483647);
+    expect(() => parseDelay('2147483648')).toThrow('Invalid delay value');
   });
 });
 

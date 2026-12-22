@@ -24,7 +24,7 @@ unsleep [options]
 | -------------------------------- | --------------------------------------------------- |
 | `-V, --version`                  | Output the version number                           |
 | `-a, --autoclick`                | Enable auto clicker                                 |
-| `-ad, --autoclick-delay <value>` | Delay between auto clicks in ms                     |
+| `-ad, --autoclick-delay <value>` | Delay between auto clicks in ms (default: 5000)     |
 | `-m, --mouse`                    | Enable mouse movement                               |
 | `-md, --mouse-delay <value>`     | Delay between mouse movements in ms (default: 5000) |
 | `-h, --help`                     | Display help information                            |
@@ -64,6 +64,10 @@ Combined options (short and long form):
 unsleep -m -md 8000 -a -ad 5000
 unsleep --mouse --mouse-delay 8000 --autoclick --autoclick-delay 5000
 ```
+
+## macOS permission
+
+macOS ignores the mouse events of an app that is not allowed to send them: allow your terminal in System Settings > Privacy & Security > Accessibility. `unsleep` warns you when the permission is missing.
 
 ## Why use unsleep?
 

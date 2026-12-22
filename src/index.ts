@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import robot from 'robotjs';
+import type Robot from 'robotjs';
 import { program } from 'commander';
 import packageJson from '../package.json';
 import {
@@ -15,9 +15,15 @@ program
   .description('Prevent your computer from sleeping')
   .version(packageJson.version)
   .option('-a, --autoclick', 'Enable auto clicker')
-  .option('-ad, --autoclick-delay <value>', 'Delay between auto clicks in ms')
+  .option(
+    '-ad, --autoclick-delay <value>',
+    'Delay between auto clicks in ms (default: 5000)',
+  )
   .option('-m, --mouse', 'Enable mouse movement')
-  .option('-md, --mouse-delay <value>', 'Delay between mouse movements in ms')
+  .option(
+    '-md, --mouse-delay <value>',
+    'Delay between mouse movements in ms (default: 5000)',
+  )
   .parse(process.argv);
 
 let resolved;
@@ -29,7 +35,6 @@ try {
 }
 
 const { mouse, autoclick, mouseDelayMs, autoclickDelayMs } = resolved;
-const screenSize = robot.getScreenSize();
 
 const features = [
   mouse && `mouse movement every ${mouseDelayMs}ms`,
@@ -38,28 +43,51 @@ const features = [
   .filter(Boolean)
   .join(', ');
 
-console.log(`unsleep is running (${features}). Press Ctrl+C to stop.`);
+// Loaded late: --help and --version must work without the native module.
+const loadRobot = async (): Promise<typeof Robot> => {
+  try {
+    return (await import('robotjs')).default;
+  } catch (err) {
+    console.error(
+      `Unable to load robotjs, which moves the mouse: ${(err as Error).message}`,
+    );
+    return process.exit(1);
+  }
+};
 
-let running = true;
+const every = async (delayMs: number, action: () => void): Promise<void> => {
+  for (;;) {
+    await generateDelay(delayMs);
+    action();
+  }
+};
 
 process.on('SIGINT', () => {
   console.log('\nunsleep stopped.');
-  running = false;
   process.exit(0);
 });
 
 (async function () {
-  while (running) {
-    if (mouse) {
-      await generateDelay(mouseDelayMs);
+  const robot = await loadRobot();
+  const { width, height } = robot.getScreenSize();
+
+  console.log(`unsleep is running (${features}). Press Ctrl+C to stop.`);
+  if (robot.getAccessibilityPermission() === false) {
+    console.error(
+      'macOS is ignoring the mouse events: allow your terminal in System Settings > Privacy & Security > Accessibility, then start unsleep again.',
+    );
+  }
+
+  // One timer each, so that one delay is not added to the other.
+  if (mouse) {
+    every(mouseDelayMs, () =>
       robot.moveMouse(
-        randomIntFromInterval(0, screenSize.width),
-        randomIntFromInterval(0, screenSize.height),
-      );
-    }
-    if (autoclick) {
-      await generateDelay(autoclickDelayMs);
-      robot.mouseClick();
-    }
+        randomIntFromInterval(0, width - 1),
+        randomIntFromInterval(0, height - 1),
+      ),
+    );
+  }
+  if (autoclick) {
+    every(autoclickDelayMs, () => robot.mouseClick());
   }
 })();

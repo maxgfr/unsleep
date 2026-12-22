@@ -13,6 +13,8 @@ export type ResolvedOptions = {
 };
 
 const DEFAULT_DELAY_MS = 5000;
+// setTimeout holds a 32-bit delay: anything longer fires after 1 ms.
+const MAX_DELAY_MS = 2 ** 31 - 1;
 
 export const randomIntFromInterval = (min: number, max: number): number =>
   Math.floor(Math.random() * (max - min + 1) + min);
@@ -25,10 +27,10 @@ export const parseDelay = (
   defaultValue: number = DEFAULT_DELAY_MS,
 ): number => {
   if (value === undefined) return defaultValue;
-  const parsed = parseInt(value, 10);
-  if (isNaN(parsed) || parsed <= 0) {
+  const parsed = /^\d+$/.test(value) ? Number(value) : 0;
+  if (parsed <= 0 || parsed > MAX_DELAY_MS) {
     throw new Error(
-      `Invalid delay value: "${value}". Must be a positive number.`,
+      `Invalid delay value: "${value}". Must be a whole number of milliseconds between 1 and ${MAX_DELAY_MS}.`,
     );
   }
   return parsed;
