@@ -1,3 +1,12 @@
+## [1.1.8](https://github.com/maxgfr/unsleep/compare/v1.1.7...v1.1.8) (2026-12-22)
+
+
+### Bug Fixes
+
+* keep each delay and refuse the ones that can't be used ([fdc1d20](https://github.com/maxgfr/unsleep/commit/fdc1d2070d25fb1bcdd4e8926f975b4bf91165c1))
+* keep the interval, the screen bounds and the permission right while running ([c70418b](https://github.com/maxgfr/unsleep/commit/c70418bffb7236fa9d89dc210df10c2e541f80d2))
+* refuse stray arguments and show control characters in errors ([09d7887](https://github.com/maxgfr/unsleep/commit/09d788788cc9bc9082f224bfd773b26dbbe112d3))
+
 ## [1.1.7](https://github.com/maxgfr/unsleep/compare/v1.1.6...v1.1.7) (2026-07-28)
 
 
