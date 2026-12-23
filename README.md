@@ -27,6 +27,7 @@ unsleep [options]
 | `-ad, --autoclick-delay <value>` | Delay between auto clicks in ms (default: 5000)     |
 | `-m, --mouse`                    | Enable mouse movement                               |
 | `-md, --mouse-delay <value>`     | Delay between mouse movements in ms (default: 5000) |
+| `-d, --duration <value>`         | Stop after this time: `2h`, `90m`, `1h30m`, `45s`   |
 | `-h, --help`                     | Display help information                            |
 
 ## Examples
@@ -35,6 +36,12 @@ Basic usage (default mouse movement every 5 seconds):
 
 ```sh
 unsleep
+```
+
+Stop by itself after two hours, instead of on Ctrl+C:
+
+```sh
+unsleep -d 2h
 ```
 
 Enable auto clicking (short and long form):

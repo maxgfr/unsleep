@@ -98,6 +98,17 @@ describe('cli', () => {
     expect(times.slice(0, 4)).toEqual([20, 80, 100, 140]);
   });
 
+  it('should stop by itself after the duration', async () => {
+    exit.mockImplementation(() => undefined as never);
+    const robot = fakeRobot();
+    await start(['-d', '1m30s'], () => robot);
+    await jest.advanceTimersByTimeAsync(89_999);
+    expect(robot.moveMouse).toHaveBeenCalledTimes(17);
+    expect(exit).not.toHaveBeenCalled();
+    await jest.advanceTimersByTimeAsync(1);
+    expect(exit).toHaveBeenCalledWith(0);
+  });
+
   it('should follow a change of screen size', async () => {
     const robot = fakeRobot();
     jest.spyOn(Math, 'random').mockReturnValue(0.999999);
@@ -130,6 +141,7 @@ describe('cli', () => {
       '-ad, --autoclick-delay <value>',
       '-m, --mouse ',
       '-md, --mouse-delay <value>',
+      '-d, --duration <value>',
       '-h, --help',
     ]) {
       expect(printed).toContain(option);

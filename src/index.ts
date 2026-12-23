@@ -25,6 +25,10 @@ program
     '-md, --mouse-delay <value>',
     'Delay between mouse movements in ms (default: 5000)',
   )
+  .option(
+    '-d, --duration <value>',
+    'Stop after this time, such as 2h, 90m or 1h30m (default: until Ctrl+C)',
+  )
   // "1 000" is two arguments: ignoring the second would click every millisecond.
   .allowExcessArguments(false)
   // No valid argument has a control character: showing it changes no meaning.
@@ -41,7 +45,9 @@ try {
   process.exit(1);
 }
 
-const { mouse, autoclick, mouseDelayMs, autoclickDelayMs } = resolved;
+const { mouse, autoclick, mouseDelayMs, autoclickDelayMs, durationMs } =
+  resolved;
+const { duration } = program.opts<ProgramOptions>();
 
 const features = [
   mouse && `mouse movement every ${mouseDelayMs}ms`,
@@ -82,7 +88,16 @@ process.on('SIGINT', () => {
     }
   };
 
-  console.log(`unsleep is running (${features}). Press Ctrl+C to stop.`);
+  const until = duration ? ` for ${duration}` : '';
+  console.log(
+    `unsleep is running${until} (${features}). Press Ctrl+C to stop.`,
+  );
+  if (durationMs !== undefined) {
+    setTimeout(() => {
+      console.log(`unsleep stopped after ${duration}.`);
+      process.exit(0);
+    }, durationMs);
+  }
   checkPermission();
 
   // One timer each, so that one delay is not added to the other.

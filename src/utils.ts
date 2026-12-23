@@ -3,6 +3,7 @@ export type ProgramOptions = {
   autoclick: boolean | undefined;
   autoclickDelay: string | undefined;
   mouseDelay: string | undefined;
+  duration?: string | undefined;
 };
 
 export type ResolvedOptions = {
@@ -10,6 +11,7 @@ export type ResolvedOptions = {
   autoclick: boolean;
   mouseDelayMs: number;
   autoclickDelayMs: number;
+  durationMs: number | undefined;
 };
 
 const DEFAULT_DELAY_MS = 5000;
@@ -64,11 +66,30 @@ export const parseDelay = (
   return parsed;
 };
 
+// "2h", "90m", "1h30m", "45s". A number alone is refused: hours or minutes?
+export const parseDuration = (value: string): number => {
+  const [, h, m, s] =
+    /^(?=\d)(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/i.exec(value) ?? [];
+  const ms =
+    (Number(h ?? 0) * 3600 + Number(m ?? 0) * 60 + Number(s ?? 0)) * 1000;
+  if (ms <= 0 || ms > MAX_DELAY_MS) {
+    throw new Error(
+      `Invalid duration value: "${value}". Must be hours, minutes or seconds, such as 2h, 90m or 1h30m, up to 24 days.`,
+    );
+  }
+  return ms;
+};
+
 export const resolveOptions = (options: ProgramOptions): ResolvedOptions => {
   const autoclick = options.autoclick ?? false;
   const mouse = options.mouse || !autoclick;
   const mouseDelayMs = parseDelay(options.mouseDelay);
   const autoclickDelayMs = parseDelay(options.autoclickDelay);
 
-  return { mouse, autoclick, mouseDelayMs, autoclickDelayMs };
+  const durationMs =
+    options.duration === undefined
+      ? undefined
+      : parseDuration(options.duration);
+
+  return { mouse, autoclick, mouseDelayMs, autoclickDelayMs, durationMs };
 };

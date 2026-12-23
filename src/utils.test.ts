@@ -1,6 +1,7 @@
 import {
   randomIntFromInterval,
   parseDelay,
+  parseDuration,
   resolveOptions,
   generateDelay,
   every,
@@ -65,6 +66,26 @@ describe('parseDelay', () => {
     expect(parseDelay('2147483647')).toBe(2147483647);
     expect(() => parseDelay('2147483648')).toThrow('Invalid delay value');
   });
+});
+
+describe('parseDuration', () => {
+  it.each([
+    ['2h', 7_200_000],
+    ['90m', 5_400_000],
+    ['1h30m', 5_400_000],
+    ['45S', 45_000],
+  ])('should read %s', (value, ms) => {
+    expect(parseDuration(value)).toBe(ms);
+  });
+
+  it.each(['', '90', '0h', '1.5h', '30m1h', '-2h', '2 h', '25d', '600h'])(
+    'should throw on %j instead of guessing a duration',
+    (value) => {
+      expect(() => parseDuration(value)).toThrow(
+        `Invalid duration value: "${value}"`,
+      );
+    },
+  );
 });
 
 describe('resolveOptions', () => {
