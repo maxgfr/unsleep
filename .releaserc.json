@@ -22,7 +22,7 @@
       "@semantic-release/github",
       {
         "assets": [
-          { "path": "dist/index-macos", "label": "Executable for mac os x64" }
+          { "path": "dist/index-macos", "label": "Executable for macOS (Apple Silicon)" }
         ]
       }
     ]

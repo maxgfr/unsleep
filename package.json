@@ -36,6 +36,7 @@
     "build:pkg": "pkg ./build/index.js --out-path dist/",
     "lint": "eslint ./src --ext .ts",
     "prettier": "prettier --write './src/**/*.{ts,js,json}'",
+    "postversion": "yarn build && yarn build:pkg",
     "release": "semantic-release"
   },
   "dependencies": {
