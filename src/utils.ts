@@ -52,6 +52,10 @@ export const printable = (text: string): string =>
       `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`,
   );
 
+// commander has no two-letter short option: it would read "-ad30s" as "-a -d 30s".
+export const splitGluedDelay = (arg: string): string[] =>
+  /^(-ad|-md)(.+)$/.exec(arg)?.slice(1) ?? [arg];
+
 export const parseDelay = (
   value: string | undefined,
   defaultValue: number = DEFAULT_DELAY_MS,

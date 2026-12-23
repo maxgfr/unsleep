@@ -8,6 +8,7 @@ import {
   printable,
   randomIntFromInterval,
   resolveOptions,
+  splitGluedDelay,
   ProgramOptions,
 } from './utils';
 
@@ -34,7 +35,7 @@ program
   // No valid argument has a control character: showing it changes no meaning.
   .parse([
     ...process.argv.slice(0, 2),
-    ...process.argv.slice(2).map(printable),
+    ...process.argv.slice(2).map(printable).flatMap(splitGluedDelay),
   ]);
 
 let resolved;
