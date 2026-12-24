@@ -18,8 +18,12 @@ jobs:
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
+      # The branch as it is now, not the commit of the event: running a job again after npm failed has
+      # to find the release that was made
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version-file: .node-version
@@ -35,16 +39,10 @@ jobs:
       - name: Build the executable
         run: yarn build:pkg
       - name: Release
-        id: release
-        run: |
-          before=$(node -p "require('./package.json').version")
-          yarn release
-          after=$(node -p "require('./package.json').version")
-          if [ "$before" != "$after" ]; then echo "published=true" >> "$GITHUB_OUTPUT"; fi
-      # Without a new release there is nothing to publish
+        run: yarn release
       - name: Configure npm for OIDC
-        if: steps.release.outputs.published == 'true'
         run: npm install -g npm@11.6.1
+      # Does nothing when npm has the version already. If it fails after a release, run the job again,
+      # or use "Run workflow" on the tag of that release
       - name: Publish to npm with OIDC
-        if: steps.release.outputs.published == 'true'
-        run: npm publish
+        run: scripts/publish.sh
