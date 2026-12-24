@@ -82,17 +82,21 @@ describe('cli', () => {
   });
 
   // Not "-a -d 30s": -ad is the delay, with or without a space after it.
-  it.each([[['-a', '-ad', '30s']], [['-ad30s']], [['-md30s']]])(
-    'should not take the delay of %j for a duration',
-    async (args) => {
-      const load = jest.fn(() => fakeRobot());
-      await expect(start(args, load)).rejects.toThrow('exit 1');
-      expect(errors).toHaveBeenCalledWith(
-        expect.stringContaining('Invalid delay value: "30s"'),
-      );
-      expect(load).not.toHaveBeenCalled();
-    },
-  );
+  it.each([
+    [['-a', '-ad', '30s']],
+    [['-ad30s']],
+    [['-md30s']],
+    [['-mad', '30s']],
+    [['-mad30s']],
+    [['-amd30s']],
+  ])('should not take the delay of %j for a duration', async (args) => {
+    const load = jest.fn(() => fakeRobot());
+    await expect(start(args, load)).rejects.toThrow('exit 1');
+    expect(errors).toHaveBeenCalledWith(
+      expect.stringContaining('Invalid delay value: "30s"'),
+    );
+    expect(load).not.toHaveBeenCalled();
+  });
 
   it('should keep each delay when moving and clicking together', async () => {
     const robot = fakeRobot();

@@ -52,9 +52,13 @@ export const printable = (text: string): string =>
       `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`,
   );
 
-// commander has no two-letter short option: it would read "-ad30s" as "-a -d 30s".
-export const splitGluedDelay = (arg: string): string[] =>
-  /^(-ad|-md)(.+)$/.exec(arg)?.slice(1) ?? [arg];
+// commander has no two-letter short option: it would read "-ad30s" as "-a -d 30s",
+// and "-mad30s" as "-m -a -d 30s".
+export const splitGluedDelay = (arg: string): string[] => {
+  const [, flags, option, value] = /^-([am]*)(ad|md)(.+)$/.exec(arg) ?? [];
+  if (!option || !value) return [arg];
+  return [...(flags ? [`-${flags}`] : []), `-${option}`, value];
+};
 
 export const parseDelay = (
   value: string | undefined,
