@@ -134,6 +134,26 @@ describe('cli', () => {
     expect(exit).toHaveBeenCalledWith(0);
   });
 
+  // A script that waits for the end must not take the computer for kept awake.
+  it.each([
+    ['from the start', false],
+    ['meanwhile', true],
+  ])(
+    'should fail at the end when the permission was refused %s',
+    async (_when, first) => {
+      exit.mockImplementation(() => undefined as never);
+      const robot = fakeRobot(first);
+      await start(['-d', '19s'], () => robot);
+      await jest.advanceTimersByTimeAsync(5000);
+      robot.getAccessibilityPermission.mockReturnValue(false);
+      await jest.advanceTimersByTimeAsync(5000);
+      robot.getAccessibilityPermission.mockReturnValue(true);
+      await jest.advanceTimersByTimeAsync(9000);
+      expect(exit).toHaveBeenCalledTimes(1);
+      expect(exit).toHaveBeenCalledWith(1);
+    },
+  );
+
   it('should not start an action after the duration', async () => {
     exit.mockImplementation(() => undefined as never);
     const robot = fakeRobot();

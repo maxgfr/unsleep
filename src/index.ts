@@ -79,9 +79,11 @@ process.on('SIGINT', () => {
 
   // Checked before each action: the permission can be removed at any time.
   let allowed = true;
+  let refused = false;
   const checkPermission = () => {
     const wasAllowed = allowed;
     allowed = robot.getAccessibilityPermission() !== false;
+    refused ||= !allowed;
     if (wasAllowed && !allowed) {
       console.error(
         'macOS is ignoring the mouse events: allow your terminal in System Settings > Privacy & Security > Accessibility, then start unsleep again.',
@@ -95,7 +97,8 @@ process.on('SIGINT', () => {
   );
   const stop = () => {
     console.log(`unsleep stopped after ${duration}.`);
-    process.exit(0);
+    // The computer may have slept: do not let a script think otherwise.
+    process.exit(refused ? 1 : 0);
   };
   const deadline = performance.now() + (durationMs ?? Infinity);
   if (durationMs !== undefined) setTimeout(stop, durationMs);

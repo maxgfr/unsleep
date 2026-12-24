@@ -74,7 +74,7 @@ unsleep --mouse --mouse-delay 8000 --autoclick --autoclick-delay 5000
 
 ## macOS permission
 
-macOS ignores the mouse events of an app that is not allowed to send them: allow your terminal in System Settings > Privacy & Security > Accessibility. `unsleep` warns you when the permission is missing, or removed while it runs.
+macOS ignores the mouse events of an app that is not allowed to send them: allow your terminal in System Settings > Privacy & Security > Accessibility. `unsleep` warns you when the permission is missing, or removed while it runs, and then exits with status 1 at the end of `--duration`.
 
 ## Why use unsleep?
 
