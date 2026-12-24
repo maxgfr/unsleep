@@ -93,30 +93,39 @@ process.on('SIGINT', () => {
   console.log(
     `unsleep is running${until} (${features}). Press Ctrl+C to stop.`,
   );
-  if (durationMs !== undefined) {
-    setTimeout(() => {
-      console.log(`unsleep stopped after ${duration}.`);
-      process.exit(0);
-    }, durationMs);
-  }
+  const stop = () => {
+    console.log(`unsleep stopped after ${duration}.`);
+    process.exit(0);
+  };
+  const deadline = performance.now() + (durationMs ?? Infinity);
+  if (durationMs !== undefined) setTimeout(stop, durationMs);
   checkPermission();
+
+  // An action that blocks delays the timer above: nothing starts after the end.
+  const act = (action: () => void) => () => {
+    if (performance.now() >= deadline) return stop();
+    checkPermission();
+    action();
+  };
 
   // One timer each, so that one delay is not added to the other.
   if (mouse) {
-    every(mouseDelayMs, () => {
-      checkPermission();
-      // Read each time: the display can change.
-      const { width, height } = robot.getScreenSize();
-      robot.moveMouse(
-        randomIntFromInterval(0, width - 1),
-        randomIntFromInterval(0, height - 1),
-      );
-    });
+    every(
+      mouseDelayMs,
+      act(() => {
+        // Read each time: the display can change.
+        const { width, height } = robot.getScreenSize();
+        robot.moveMouse(
+          randomIntFromInterval(0, width - 1),
+          randomIntFromInterval(0, height - 1),
+        );
+      }),
+    );
   }
   if (autoclick) {
-    every(autoclickDelayMs, () => {
-      checkPermission();
-      robot.mouseClick();
-    });
+    every(
+      autoclickDelayMs,
+      act(() => robot.mouseClick()),
+    );
   }
 })();

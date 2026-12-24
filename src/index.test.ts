@@ -130,6 +130,19 @@ describe('cli', () => {
     expect(exit).toHaveBeenCalledWith(0);
   });
 
+  it('should not start an action after the duration', async () => {
+    exit.mockImplementation(() => undefined as never);
+    const robot = fakeRobot();
+    // The movement started at 980 ends at 1020: the click due at 990 comes too late.
+    recordTimes(robot.moveMouse, [40]);
+    const args = ['-m', '-md', '980', '-a', '-ad', '990', '-d', '1s'];
+    await start(args, () => robot);
+    await jest.advanceTimersByTimeAsync(995);
+    expect(robot.moveMouse).toHaveBeenCalledTimes(1);
+    expect(robot.mouseClick).not.toHaveBeenCalled();
+    expect(exit).toHaveBeenCalledWith(0);
+  });
+
   it('should follow a change of screen size', async () => {
     const robot = fakeRobot();
     jest.spyOn(Math, 'random').mockReturnValue(0.999999);
