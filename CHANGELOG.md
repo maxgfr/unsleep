@@ -1,3 +1,16 @@
+# [1.2.0](https://github.com/maxgfr/unsleep/compare/v1.1.8...v1.2.0) (2026-12-24)
+
+
+### Bug Fixes
+
+* read a delay glued to its option as a delay ([d1e5c78](https://github.com/maxgfr/unsleep/commit/d1e5c78b6dbdbda71f7c238e7e1b424eb094413a))
+* **release:** give the executable its own version, and publish only a new release ([6a910b1](https://github.com/maxgfr/unsleep/commit/6a910b152b6fa7b5fca78436a70ecea043ca69ca))
+
+
+### Features
+
+* stop by itself after a duration with --duration ([efb904a](https://github.com/maxgfr/unsleep/commit/efb904af80c8d1800810af9ea710e52b522e3e6e))
+
 ## [1.1.8](https://github.com/maxgfr/unsleep/compare/v1.1.7...v1.1.8) (2026-12-22)
 
 
