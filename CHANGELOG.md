@@ -1,3 +1,14 @@
+## [1.2.1](https://github.com/maxgfr/unsleep/compare/v1.2.0...v1.2.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* exit 1 after the duration when macOS refused the mouse events ([367fc37](https://github.com/maxgfr/unsleep/commit/367fc37f1af67c4dd99f67aea0ddacf8749b6273))
+* read a delay glued to combined flags ([d94b319](https://github.com/maxgfr/unsleep/commit/d94b319a5f39da90d91000ec3b9464594d12193e))
+* **release:** commit the version of a release to package.json ([d11a96f](https://github.com/maxgfr/unsleep/commit/d11a96f044f18e47400e9383c61af01e61e305b8))
+* **release:** let the npm publication run again after it failed ([d8bd7b6](https://github.com/maxgfr/unsleep/commit/d8bd7b65a6c29f0053d4bd91282d823da247a22e))
+* start no movement or click after the duration ([9ad9576](https://github.com/maxgfr/unsleep/commit/9ad957665ef8cac2a854b4a1843c4d5b9a30adbc))
+
 # [1.2.0](https://github.com/maxgfr/unsleep/compare/v1.1.8...v1.2.0) (2026-12-24)
 
 
